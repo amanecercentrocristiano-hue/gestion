@@ -507,6 +507,8 @@
             <div class="col-6 col-md-3"><label class="form-label">Se repite</label><select class="form-select" id="s-semana">
               <option value="0">Todas las semanas</option><option value="1">1° del mes</option><option value="2">2° del mes</option>
               <option value="3">3° del mes</option><option value="4">4° del mes</option><option value="5">5° del mes (cuando hay)</option></select></div>
+            <div class="col-6 col-md-3"><label class="form-label">Desde el mes</label><select class="form-select" id="s-mes-desde"><option value="1">Enero</option><option value="2">Febrero</option><option value="3">Marzo</option><option value="4">Abril</option><option value="5">Mayo</option><option value="6">Junio</option><option value="7">Julio</option><option value="8">Agosto</option><option value="9">Septiembre</option><option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option></select></div>
+            <div class="col-6 col-md-3"><label class="form-label">Hasta el mes</label><select class="form-select" id="s-mes-hasta"><option value="1">Enero</option><option value="2">Febrero</option><option value="3">Marzo</option><option value="4">Abril</option><option value="5">Mayo</option><option value="6">Junio</option><option value="7">Julio</option><option value="8">Agosto</option><option value="9">Septiembre</option><option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option></select></div>
             <div class="col-6 col-md-3"><label class="form-label">Desde *</label><input type="time" class="form-control" id="s-inicio"></div>
             <div class="col-6 col-md-3"><label class="form-label">Hasta *</label><input type="time" class="form-control" id="s-fin"></div>
             <div class="col-md-6"><label class="form-label">Lugar</label>
@@ -2047,7 +2049,7 @@
               <div class="d-flex flex-wrap gap-2 align-items-center"><h3 class="ev-title">${esc(s.titulo)}</h3>
                 ${s.activa ? '<span class="badge text-bg-success">Activo</span>' : '<span class="badge text-bg-secondary">Pausado</span>'}
                 ${s.santaCenaSegundo ? '<span class="badge rounded-pill" style="background:#7a1f2b">🍞 Santa Cena el 2° ' + esc(s.diaNombre.toLowerCase()) + '</span>' : ''}</div>
-              <div class="ev-meta"><span><i class="bi bi-clock"></i>${s.semanaMes ? esc(s.semanaMes + '° ' + s.diaNombre.toLowerCase() + ' de cada mes,') : esc(s.diaNombre) + 's'} de ${esc(s.horaInicio)} a ${esc(s.horaFin)} hs</span>
+              <div class="ev-meta"><span><i class="bi bi-clock"></i>${s.semanaMes ? esc(s.semanaMes + '° ' + s.diaNombre.toLowerCase() + ' de cada mes,') : esc(s.diaNombre) + 's'} de ${esc(s.horaInicio)} a ${esc(s.horaFin)} hs${(s.mesDesde || 1) !== 1 || (s.mesHasta || 12) !== 12 ? esc(' · de ' + MESES_NOMBRE[(s.mesDesde || 1) - 1] + ' a ' + MESES_NOMBRE[(s.mesHasta || 12) - 1]) : ''}</span>
                 <span><i class="bi bi-geo-alt"></i>${esc(s.ubicacionTipo === 'EXTERNA' ? s.direccion : s.espacio)}</span><span><i class="bi bi-people"></i>${esc(s.departamento)}</span></div>
               <div class="small text-muted mt-1">${s.proximas ? `${s.proximas} fecha(s) próximas creadas${s.siguiente ? ' · la siguiente: ' + esc(fmtFecha(s.siguiente)) : ''}` : 'Sin fechas próximas'}</div>
             </div>
@@ -2055,6 +2057,7 @@
           </div></div>`).join('') : empty('arrow-repeat', 'No hay eventos fijos.')}`;
     } catch (err) { errorEn(el, err); }
   }
+  const MESES_NOMBRE = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
   function abrirFijo(s) {
     const b = S.boot;
     $('#form-serie').reset();
@@ -2067,6 +2070,7 @@
     const v = s || { departamento: 'Pastores', tipo: b.tipos[0], diaSemana: 0, horaInicio: '10:30', horaFin: '12:30', ubicacionTipo: 'IGLESIA', espacio: b.espacios[0], activa: true };
     $('#s-titulo').value = v.titulo || '';
     $('#s-dep').value = v.departamento; $('#s-tipo').value = v.tipo; $('#s-dia').value = String(v.diaSemana); $('#s-semana').value = String(v.semanaMes || 0);
+    $('#s-mes-desde').value = String(v.mesDesde || 1); $('#s-mes-hasta').value = String(v.mesHasta || 12);
     $('#s-inicio').value = v.horaInicio; $('#s-fin').value = v.horaFin;
     $('#s-ubic').value = v.ubicacionTipo; $('#s-espacio').value = v.espacio || b.espacios[0]; $('#s-direccion').value = v.direccion || '';
     ['audio', 'video', 'grabacion', 'streaming', 'alabanza'].forEach(k => { $('#s-' + k).checked = !!v[k]; });
@@ -2085,7 +2089,7 @@
     e.preventDefault();
     const payload = {
       id: $('#s-id').value, titulo: $('#s-titulo').value.trim(), departamento: $('#s-dep').value, tipo: $('#s-tipo').value,
-      diaSemana: Number($('#s-dia').value), semanaMes: Number($('#s-semana').value), horaInicio: $('#s-inicio').value, horaFin: $('#s-fin').value,
+      diaSemana: Number($('#s-dia').value), semanaMes: Number($('#s-semana').value), mesDesde: Number($('#s-mes-desde').value), mesHasta: Number($('#s-mes-hasta').value), horaInicio: $('#s-inicio').value, horaFin: $('#s-fin').value,
       ubicacionTipo: $('#s-ubic').value, espacio: $('#s-espacio').value, direccion: $('#s-direccion').value.trim(),
       audio: $('#s-audio').checked, video: $('#s-video').checked, grabacion: $('#s-grabacion').checked, streaming: $('#s-streaming').checked,
       alabanza: $('#s-alabanza').checked, santaCenaSegundo: $('#s-santacena').checked, descripcion: $('#s-descripcion').value.trim(), activa: $('#s-activa').checked
