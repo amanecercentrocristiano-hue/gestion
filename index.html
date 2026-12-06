@@ -448,6 +448,22 @@
     </div>
   </div>
 
+  <!-- ======================= MODAL: EQUIPO DE UN ÁREA EN UN EVENTO ======================= -->
+  <div class="modal fade" id="modal-equipo" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-sm-down">
+      <form class="modal-content" id="form-equipo" novalidate>
+        <div class="modal-header"><div><h5 class="modal-title fw-bold" id="eq-titulo">Equipo</h5><div class="small text-muted" id="eq-sub"></div></div><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <div id="eq-agregar" class="mb-3"><label class="form-label">Sumar personas</label><div id="eq-picker"></div>
+            <div class="form-text">Elegí de la lista o agregá nombre y correo. Cada persona recibe un aviso para confirmar.</div></div>
+          <div id="eq-lista"></div>
+          <datalist id="eq-funciones"></datalist>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cerrar</button><button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Guardar equipo</button></div>
+      </form>
+    </div>
+  </div>
+
   <!-- ======================= MODAL: PASO DE ORGANIZACIÓN ======================= -->
   <div class="modal fade" id="modal-tarea" tabindex="-1" data-bs-backdrop="static">
     <div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-sm-down">
@@ -696,6 +712,7 @@
   };
   const PART = { ACEPTADO: ['Confirmó', 'success'], PENDIENTE: ['Sin responder', 'warning'], RECHAZADO: ['No participa', 'danger'] };
   const ACCIONES_LOG = {
+    EQUIPO_AREA: 'Organizó equipo',
     CREAR: 'Creó', EDITAR: 'Editó', APROBAR: 'Aprobó', RECHAZAR: 'Rechazó', CANCELAR: 'Canceló', INGRESO: 'Ingresó',
     CONFIRMA_PARTICIPACION: 'Confirmó participación', DECLINA_PARTICIPACION: 'Declinó participación',
     TESORERIA_VISTO_BUENO: 'Visto bueno Tesorería', TESORERIA_OBSERVA: 'Tesorería observó', RECORDATORIO: 'Recordatorio enviado',
@@ -1179,7 +1196,7 @@
           ${e.miParticipacion.estado !== 'ACEPTADO' ? `<button class="btn btn-sm btn-success" data-act="aceptar" data-id="${esc(e.id)}"><i class="bi bi-check-lg me-1"></i>Confirmo mi participación</button>` : ''}
           ${e.miParticipacion.estado !== 'RECHAZADO' ? `<button class="btn btn-sm btn-outline-danger" data-act="declinar" data-id="${esc(e.id)}"><i class="bi bi-x-lg me-1"></i>No puedo participar</button>` : ''}
         </div>` : '';
-      const estadoMio = e => { const p = PART[e.miParticipacion.estado] || PART.PENDIENTE; return `<div class="small mt-2">Mi rol: <b>${esc(rolTexto(e.miParticipacion.rol))}</b>${['PREDICADOR', 'REFLEXION'].includes(e.miParticipacion.rol) ? '' : ` · <span class="badge text-bg-${p[1]}">${p[0]}</span>`}</div>`; };
+      const estadoMio = e => { const p = PART[e.miParticipacion.estado] || PART.PENDIENTE; return `<div class="small mt-2">Mi rol: <b>${esc(rolTexto(e.miParticipacion.rol))}</b>${e.miParticipacion.funcion ? ` · Función: <b>${esc(e.miParticipacion.funcion)}</b>` : ''}${e.miParticipacion.area ? ` · Equipo: ${esc(e.miParticipacion.area)}` : ''}${['PREDICADOR', 'REFLEXION'].includes(e.miParticipacion.rol) ? '' : ` · <span class="badge text-bg-${p[1]}">${p[0]}</span>`}</div>`; };
       el.innerHTML = `
         <div class="mb-3"><h2 class="page-title">Mis asignaciones</h2><div class="text-muted small">Confirmá tu participación para recibir la invitación de Google Calendar y los recordatorios.</div></div>
         <div class="card mb-4"><div class="card-header">Próximas (${prox.length})</div><div class="card-body">
@@ -1498,8 +1515,9 @@
           ${[['todas', 'Todos los pasos'], ['pendientes', 'Sin completar'], ['vencidas', 'Vencidos'], ['mias', 'A mi cargo'], ['completadas', 'Completados']].map(([v, t]) => `<option value="${v}" ${filtro === v ? 'selected' : ''}>${t}</option>`).join('')}
         </select>
         ${d.puedeGestionar ? `<button class="btn btn-primary ms-auto" data-act="tarea-nueva"><i class="bi bi-plus-lg me-1"></i>Agregar paso</button>
-          <button class="btn btn-outline-primary" data-act="plantilla"><i class="bi bi-magic me-1"></i>Pasos sugeridos (${esc(d.plantilla.nombre)})</button>` : ''}
+          ${d.plantilla ? `<button class="btn btn-outline-primary" data-act="plantilla"><i class="bi bi-magic me-1"></i>Pasos sugeridos (${esc(d.plantilla.nombre)})</button>` : ''}` : ''}
       </div>
+      ${(d.equiposPropios || []).length ? `<div class="alert alert-info small py-2"><i class="bi bi-info-circle me-1"></i>Como encargado/a de <b>${esc(d.equiposPropios.join(', '))}</b>, podés agregar los pasos de tu equipo y asignarlos a tu gente. Solo podés editar los pasos que cargás vos.</div>` : ''}
       ${!total ? `<div class="card"><div class="card-body">${empty('kanban', d.puedeGestionar
         ? 'Todavía no hay pasos. Agregá los tuyos o cargá los <b>pasos sugeridos</b> para este tipo de reunión y después ajustá plazos y responsables.'
         : 'Los organizadores todavía no cargaron el plan de esta actividad.')}</div></div>`
@@ -2632,8 +2650,10 @@
       const ev = await api('evento', { id });
       S.detalle = ev;
       const u = S.boot.user;
-      const enc = ev.participantes.filter(p => p.rol === 'ENCARGADO'), col = ev.participantes.filter(p => p.rol === 'COLABORADOR');
-      const persona = p => { const st = PART[p.estado] || PART.PENDIENTE; return `<div class="person"><span class="avatar">${esc(initials(p.nombre || p.email))}</span><div class="flex-grow-1 min-w-0"><div class="small fw-semibold text-truncate">${esc(p.nombre || p.email)}${waBtn(waDe(p.email), p.nombre)}</div>${p.nombre ? `<div class="small text-muted text-truncate">${esc(p.email)}</div>` : ''}</div><span class="badge text-bg-${st[1]}">${st[0]}</span></div>`; };
+      const principal = ev.participantes.filter(p => !p.area);
+      const enc = principal.filter(p => p.rol === 'ENCARGADO'), col = principal.filter(p => p.rol === 'COLABORADOR');
+      const persona = p => { const st = PART[p.estado] || PART.PENDIENTE; return `<div class="person"><span class="avatar">${esc(initials(p.nombre || p.email))}</span><div class="flex-grow-1 min-w-0"><div class="small fw-semibold text-truncate">${esc(p.nombre || p.email)}${waBtn(waDe(p.email), p.nombre)}</div>${p.funcion ? `<div class="small text-primary text-truncate"><i class="bi bi-person-badge me-1"></i>${esc(p.funcion)}</div>` : ''}${p.nombre ? `<div class="small text-muted text-truncate">${esc(p.email)}</div>` : ''}</div><span class="badge text-bg-${st[1]}">${p.rol === 'ENCARGADO' ? 'Encargado/a' : st[0]}</span></div>`; };
+      const equipos = ev.equiposServicio || [];
       const svcs = [['audio', 'speaker', 'Audio'], ['video', 'projector', 'Video / Proyección'], ['grabacion', 'mic', 'Grabación de audio'], ['streaming', 'broadcast', 'Transmisión en vivo'], ['alabanza', 'music-note-beamed', 'Ministerio de Alabanza']];
       const acciones = [];
       if (ev.permisos.revisar) {
@@ -2697,10 +2717,22 @@
             ${ev.progreso.total ? `${barra(ev.progreso.pct)}<div class="small text-muted mt-1">${ev.progreso.completadas} de ${ev.progreso.total} pasos completados · ${ev.progreso.pct}%${ev.progreso.vencidas ? ` · <span class="due-late">${ev.progreso.vencidas} vencido(s)</span>` : ''}</div>`
               : '<div class="small text-muted">Definí los pasos, plazos y responsables para organizar esta actividad.</div>'}
           </div></div>` : ''}
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+            <div class="fw-semibold"><i class="bi bi-people me-1"></i>Equipo de ${esc(ev.departamento)}</div>
+            ${ev.permisos.funciones && principal.length ? `<button class="btn btn-sm btn-outline-primary" data-act="equipo-area" data-id="${esc(ev.id)}" data-area=""><i class="bi bi-person-badge me-1"></i>Asignar funciones</button>` : ''}
+          </div>
           <div class="row g-3 mb-4">
             <div class="col-md-6"><div class="lbl small text-uppercase fw-semibold text-muted mb-1">Encargados</div>${enc.map(persona).join('') || '<div class="small text-muted">—</div>'}</div>
             <div class="col-md-6"><div class="lbl small text-uppercase fw-semibold text-muted mb-1">Colaboradores</div>${col.map(persona).join('') || '<div class="small text-muted">Sin colaboradores asignados.</div>'}</div>
           </div>
+          ${equipos.map(q => { const gente = ev.participantes.filter(p => p.area === q.area); return `<div class="card mb-3"><div class="card-body py-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <div class="fw-semibold"><i class="bi bi-${iconoArea(q.area)} me-1"></i>${esc(q.area)}</div>
+              ${q.gestionar ? `<button class="btn btn-sm btn-primary" data-act="equipo-area" data-id="${esc(ev.id)}" data-area="${esc(q.area)}"><i class="bi bi-people me-1"></i>${gente.length ? 'Organizar equipo' : 'Armar equipo'}</button>` : ''}
+            </div>
+            ${gente.length ? `<div class="row g-2">${gente.map(p => `<div class="col-md-6">${persona(p)}</div>`).join('')}</div>`
+              : `<div class="small text-muted">${q.gestionar ? 'Este evento necesita a tu equipo: sumá a las personas y la función de cada una.' : 'El equipo todavía no asignó personas.'}</div>`}
+          </div></div>`; }).join('')}
           <div class="small text-muted mb-3">Creado por ${esc(nombrePersona(ev.creadoPor))} el ${fmtCorta(ev.fechaCreacion)}${ev.fechaModificacion && ev.fechaModificacion !== ev.fechaCreacion ? ` · Última modificación: ${esc(nombrePersona(ev.modificadoPor))}, ${fmtCorta(ev.fechaModificacion)}` : ''}</div>
           ${ev.historial.length ? `<details><summary class="fw-semibold small mb-2">Historial del evento (${ev.historial.length})</summary><ul class="timeline mt-3">${ev.historial.map(h => `<li><div class="small"><b>${esc(ACCIONES_LOG[h.accion] || h.accion)}</b> · ${esc(h.usuario)} · <span class="text-muted">${fmtCorta(h.fecha)}</span></div><div class="small text-muted">${esc(h.detalle)}</div></li>`).join('')}</ul></details>` : ''}
         </div>
@@ -2708,6 +2740,53 @@
     } catch (err) {
       cont.innerHTML = `<div class="modal-header"><h5 class="modal-title">Evento</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="alert alert-danger mb-0">${esc(err.message)}</div></div>`;
     }
+  }
+
+  function iconoArea(a) { return /alabanza/i.test(a) ? 'music-note-beamed' : /medios/i.test(a) ? 'camera-video' : /audio/i.test(a) ? 'speaker' : 'people'; }
+
+  /** Organizar el equipo de un área en un evento: personas + función. area '' = equipo principal (solo funciones). */
+  async function abrirEquipoArea(id, area) {
+    const ev = S.detalle;
+    if (!ev || ev.id !== id) return;
+    const principal = !area;
+    S.equipo = { id, area, filas: ev.participantes.filter(p => principal ? !p.area : p.area === area).map(p => ({ email: p.email, nombre: p.nombre, funcion: p.funcion || '', rol: p.rol, estado: p.estado })) };
+    $('#eq-titulo').textContent = principal ? 'Funciones del equipo' : 'Equipo de ' + area;
+    $('#eq-sub').textContent = ev.titulo + ' · ' + fmtFecha(ev.inicio);
+    const sug = (S.boot.funcionesSugeridas || {});
+    $('#eq-funciones').innerHTML = (sug[principal ? ev.departamento : area] || sug[''] || []).map(f => `<option value="${esc(f)}">`).join('');
+    $('#eq-agregar').classList.toggle('d-none', principal);
+    if (!principal) personPicker($('#eq-picker'), { preferirArea: area, placeholder: 'Buscar a alguien de tu equipo…', onAdd: v => {
+      if (S.equipo.filas.some(f => f.email === v.email)) return toast('Esa persona ya está en el equipo.', 'warning');
+      if (ev.participantes.some(p => p.email === v.email && (p.area || '') !== area)) return toast('Esa persona ya está en este evento con otro equipo.', 'warning');
+      leerFilasEquipo(); S.equipo.filas.push({ email: v.email, nombre: v.nombre, funcion: '', estado: 'NUEVO' }); pintarFilasEquipo();
+    } });
+    pintarFilasEquipo();
+    await cerrarDetalle(); // un modal a la vez
+    bootstrap.Modal.getOrCreateInstance($('#modal-equipo')).show();
+  }
+  function pintarFilasEquipo() {
+    const q = S.equipo, principal = !q.area;
+    $('#eq-lista').innerHTML = q.filas.length ? q.filas.map((f, i) => `<div class="eq-fila d-flex flex-wrap align-items-center gap-2 border rounded p-2 mb-2" data-i="${i}">
+        <span class="avatar">${esc(initials(f.nombre || f.email))}</span>
+        <div class="flex-grow-1 min-w-0" style="min-width:160px"><div class="small fw-semibold text-truncate">${esc(f.nombre || nombrePersona(f.email))}</div>
+          <div class="small text-muted text-truncate">${esc(f.email)}${f.estado === 'NUEVO' ? ' · <span class="text-primary">nuevo</span>' : f.rol === 'ENCARGADO' ? ' · encargado/a' : ''}</div></div>
+        <input class="form-control form-control-sm eq-funcion" style="max-width:260px" list="eq-funciones" maxlength="80" placeholder="Función (ej.: ${principal ? 'Recepción' : /alabanza/i.test(q.area) ? 'Guitarra' : 'Transmisión'})" value="${esc(f.funcion)}">
+        ${principal ? '' : `<button type="button" class="btn btn-sm btn-light text-danger" data-act="eq-quitar" data-i="${i}" title="Quitar"><i class="bi bi-x-lg"></i></button>`}
+      </div>`).join('') : `<div class="text-muted small">${principal ? 'Este evento todavía no tiene equipo. Sumalo desde "Editar".' : 'Todavía no sumaste a nadie.'}</div>`;
+  }
+  function leerFilasEquipo() { $$('#eq-lista .eq-fila').forEach(r => { const f = S.equipo.filas[+r.dataset.i]; if (f) f.funcion = $('.eq-funcion', r).value.trim(); }); }
+  async function guardarEquipoArea(e) {
+    e.preventDefault();
+    leerFilasEquipo();
+    const q = S.equipo, btn = $('#form-equipo [type=submit]');
+    btn.disabled = true;
+    try {
+      const r = await api('guardarEquipoArea', { eventoId: q.id, area: q.area, personas: q.filas.map(f => ({ email: f.email, nombre: f.nombre, funcion: f.funcion })) });
+      toast(r.nuevos ? `Equipo guardado. Se avisó a ${r.nuevos} persona(s).` : 'Equipo guardado.', 'success');
+      bootstrap.Modal.getInstance($('#modal-equipo')).hide();
+      S.eventos = null;
+      verEvento(q.id);
+    } catch (err) { toast(err.message, 'danger'); } finally { btn.disabled = false; }
   }
 
   function cerrarDetalle() {
@@ -2811,6 +2890,7 @@
       input.value = '';
       cerrar();
       render();
+      if (opts.onAdd) { opts.onAdd(v); values = []; render(); }
     };
     const abrir = () => {
       const q = input.value.trim().toLowerCase();
@@ -3123,7 +3203,9 @@
         $('#reglas-body').insertAdjacentHTML('beforeend', filaRegla({ condicion: 'TODOS', departamento: S.reglas.departamentos[0], momento: 'CARGA', destinatarios: 'TODOS', activo: true }));
         break;
       case 'regla-del': el.closest('tr').remove(); break;
+      case 'eq-quitar': leerFilasEquipo(); S.equipo.filas.splice(+el.dataset.i, 1); pintarFilasEquipo(); break;
       case 'proyecto': abrirProyecto(id); break;
+      case 'equipo-area': abrirEquipoArea(id, el.dataset.area || ''); break;
       case 'volver': go(S.vistaPrevia && S.vistaPrevia !== 'proyecto' ? S.vistaPrevia : 'inicio'); break;
       case 'tarea-nueva': abrirTarea(null); break;
       case 'tarea-editar': abrirTarea(buscarTarea(id)); break;
@@ -3163,6 +3245,7 @@
   $('#f-direccion').addEventListener('blur', verMapa);
   $('#form-miembro').addEventListener('submit', guardarMiembro);
   $('#form-tarea').addEventListener('submit', guardarTarea);
+  $('#form-equipo').addEventListener('submit', guardarEquipoArea);
   $('#form-perfil').addEventListener('submit', guardarPerfil);
   $('#p-telefono').addEventListener('input', ayudaWa);
   $('#t-fecha').addEventListener('change', ayudaFecha);
