@@ -503,7 +503,10 @@
             <div class="col-md-6"><label class="form-label">Nombre *</label><input class="form-control" id="s-titulo" maxlength="150" placeholder="Ej.: Reunión General"></div>
             <div class="col-md-6"><label class="form-label">Área *</label><select class="form-select" id="s-dep"></select></div>
             <div class="col-md-6"><label class="form-label">Tipo de reunión *</label><select class="form-select" id="s-tipo"></select></div>
-            <div class="col-md-6"><label class="form-label">Se repite cada *</label><select class="form-select" id="s-dia"></select></div>
+            <div class="col-6 col-md-3"><label class="form-label">Día *</label><select class="form-select" id="s-dia"></select></div>
+            <div class="col-6 col-md-3"><label class="form-label">Se repite</label><select class="form-select" id="s-semana">
+              <option value="0">Todas las semanas</option><option value="1">1° del mes</option><option value="2">2° del mes</option>
+              <option value="3">3° del mes</option><option value="4">4° del mes</option><option value="5">5° del mes (cuando hay)</option></select></div>
             <div class="col-6 col-md-3"><label class="form-label">Desde *</label><input type="time" class="form-control" id="s-inicio"></div>
             <div class="col-6 col-md-3"><label class="form-label">Hasta *</label><input type="time" class="form-control" id="s-fin"></div>
             <div class="col-md-6"><label class="form-label">Lugar</label>
@@ -2033,18 +2036,18 @@
         <button class="btn btn-link px-0 mb-2" data-act="go" data-view="eventos"><i class="bi bi-arrow-left me-1"></i>Agenda</button>
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
           <div><h2 class="page-title"><i class="bi bi-arrow-repeat me-1"></i>Eventos fijos</h2>
-            <div class="text-muted small">Cultos y reuniones que se repiten cada semana. La app crea solas las fechas de las próximas ${d.semanas} semanas, ya aprobadas y en Google Calendar. Cada fecha se puede modificar (predicador, Santa Cena, horario) o cancelar desde la Agenda sin afectar a las demás.</div></div>
+            <div class="text-muted small">Cultos y reuniones que se repiten cada semana o una vez por mes (ej.: 1° sábado). La app crea solas las fechas de las próximas ${d.semanas} semanas, ya aprobadas y en Google Calendar. Cada fecha se puede modificar (predicador, Santa Cena, horario) o cancelar desde la Agenda sin afectar a las demás.</div></div>
           <div class="d-flex gap-2"><button class="btn btn-outline-primary" data-act="fijos-generar" title="Crear ahora las fechas que falten"><i class="bi bi-calendar-plus me-1"></i>Completar fechas</button>
             <button class="btn btn-primary" data-act="fijo-nuevo"><i class="bi bi-plus-lg me-1"></i>Nuevo evento fijo</button></div>
         </div>
         ${d.series.length ? d.series.map(s => `
           <div class="card mb-3 ${s.activa ? '' : 'opacity-75'}"><div class="card-body d-flex flex-wrap gap-3 align-items-center">
-            <div class="date-badge"><span class="dow">cada</span><span class="day" style="font-size:1rem">${esc(s.diaNombre.slice(0, 3))}</span><span class="mon">${esc(s.horaInicio)}</span></div>
+            <div class="date-badge"><span class="dow">${s.semanaMes ? s.semanaMes + '° del mes' : 'cada'}</span><span class="day" style="font-size:1rem">${esc(s.diaNombre.slice(0, 3))}</span><span class="mon">${esc(s.horaInicio)}</span></div>
             <div class="flex-grow-1 min-w-0">
               <div class="d-flex flex-wrap gap-2 align-items-center"><h3 class="ev-title">${esc(s.titulo)}</h3>
                 ${s.activa ? '<span class="badge text-bg-success">Activo</span>' : '<span class="badge text-bg-secondary">Pausado</span>'}
                 ${s.santaCenaSegundo ? '<span class="badge rounded-pill" style="background:#7a1f2b">🍞 Santa Cena el 2° ' + esc(s.diaNombre.toLowerCase()) + '</span>' : ''}</div>
-              <div class="ev-meta"><span><i class="bi bi-clock"></i>${esc(s.diaNombre)}s de ${esc(s.horaInicio)} a ${esc(s.horaFin)} hs</span>
+              <div class="ev-meta"><span><i class="bi bi-clock"></i>${s.semanaMes ? esc(s.semanaMes + '° ' + s.diaNombre.toLowerCase() + ' de cada mes,') : esc(s.diaNombre) + 's'} de ${esc(s.horaInicio)} a ${esc(s.horaFin)} hs</span>
                 <span><i class="bi bi-geo-alt"></i>${esc(s.ubicacionTipo === 'EXTERNA' ? s.direccion : s.espacio)}</span><span><i class="bi bi-people"></i>${esc(s.departamento)}</span></div>
               <div class="small text-muted mt-1">${s.proximas ? `${s.proximas} fecha(s) próximas creadas${s.siguiente ? ' · la siguiente: ' + esc(fmtFecha(s.siguiente)) : ''}` : 'Sin fechas próximas'}</div>
             </div>
@@ -2063,7 +2066,7 @@
     $('#s-espacio').innerHTML = b.espacios.map(x => `<option>${esc(x)}</option>`).join('');
     const v = s || { departamento: 'Pastores', tipo: b.tipos[0], diaSemana: 0, horaInicio: '10:30', horaFin: '12:30', ubicacionTipo: 'IGLESIA', espacio: b.espacios[0], activa: true };
     $('#s-titulo').value = v.titulo || '';
-    $('#s-dep').value = v.departamento; $('#s-tipo').value = v.tipo; $('#s-dia').value = String(v.diaSemana);
+    $('#s-dep').value = v.departamento; $('#s-tipo').value = v.tipo; $('#s-dia').value = String(v.diaSemana); $('#s-semana').value = String(v.semanaMes || 0);
     $('#s-inicio').value = v.horaInicio; $('#s-fin').value = v.horaFin;
     $('#s-ubic').value = v.ubicacionTipo; $('#s-espacio').value = v.espacio || b.espacios[0]; $('#s-direccion').value = v.direccion || '';
     ['audio', 'video', 'grabacion', 'streaming', 'alabanza'].forEach(k => { $('#s-' + k).checked = !!v[k]; });
@@ -2082,7 +2085,7 @@
     e.preventDefault();
     const payload = {
       id: $('#s-id').value, titulo: $('#s-titulo').value.trim(), departamento: $('#s-dep').value, tipo: $('#s-tipo').value,
-      diaSemana: Number($('#s-dia').value), horaInicio: $('#s-inicio').value, horaFin: $('#s-fin').value,
+      diaSemana: Number($('#s-dia').value), semanaMes: Number($('#s-semana').value), horaInicio: $('#s-inicio').value, horaFin: $('#s-fin').value,
       ubicacionTipo: $('#s-ubic').value, espacio: $('#s-espacio').value, direccion: $('#s-direccion').value.trim(),
       audio: $('#s-audio').checked, video: $('#s-video').checked, grabacion: $('#s-grabacion').checked, streaming: $('#s-streaming').checked,
       alabanza: $('#s-alabanza').checked, santaCenaSegundo: $('#s-santacena').checked, descripcion: $('#s-descripcion').value.trim(), activa: $('#s-activa').checked
