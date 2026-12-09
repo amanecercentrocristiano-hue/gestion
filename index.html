@@ -259,12 +259,19 @@
             <li><hr class="dropdown-divider"></li>
             <li><a class="dropdown-item" href="#" data-act="mi-perfil"><i class="bi bi-person-vcard me-2"></i>Mi perfil</a></li>
             <li><a class="dropdown-item" href="#" data-act="refrescar"><i class="bi bi-arrow-clockwise me-2"></i>Actualizar datos</a></li>
+            <li class="d-none" id="m-ver-como"><a class="dropdown-item" href="#" data-act="ver-como"><i class="bi bi-eye me-2"></i>Ver como…</a></li>
             <li><a class="dropdown-item text-danger" href="#" data-act="salir"><i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión</a></li>
           </ul>
         </div>
       </div>
       <nav class="app-nav"><div class="container-xl"><ul class="nav flex-nowrap" id="main-nav"></ul></div></nav>
     </header>
+    <div id="banner-ver-como" class="d-none text-bg-warning">
+      <div class="container-xl d-flex flex-wrap align-items-center gap-2 py-2 small">
+        <i class="bi bi-eye-fill"></i><span>Estás viendo la app como <b id="vc-label"></b> · solo lectura, sin datos personales.</span>
+        <button type="button" class="btn btn-sm btn-dark ms-auto" data-act="salir-ver-como"><i class="bi bi-x-lg me-1"></i>Volver a mi vista</button>
+      </div>
+    </div>
 
     <main class="container-xl py-4">
       <section id="v-inicio" class="view"></section>
@@ -451,6 +458,26 @@
   </div>
 
   <!-- ======================= MODAL: EQUIPO DE UN ÁREA EN UN EVENTO ======================= -->
+  <div class="modal fade" id="modal-ver-como" tabindex="-1">
+    <div class="modal-dialog">
+      <form class="modal-content" id="form-ver-como" novalidate>
+        <div class="modal-header"><h5 class="modal-title fw-bold"><i class="bi bi-eye me-2"></i>Ver como…</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <p class="small text-muted">Mirá la app tal como la ve otro rol: qué pestañas, eventos y botones tiene. Es <b>solo para mirar</b> (no se puede guardar nada) y <b>no se muestran datos personales</b>: correos, teléfonos, fechas de nacimiento ni datos de inscriptos.</p>
+          <div class="mb-3"><label class="form-label">Rol</label>
+            <select class="form-select" id="vc-rol">
+              <option value="ENCARGADO">Encargado/a de un área</option>
+              <option value="COLABORADOR">Colaborador/a de un área</option>
+              <option value="SECRETARIA">Secretaría</option>
+              <option value="PASTOR">Pastor/a</option>
+            </select></div>
+          <div class="mb-2" id="vc-area-box"><label class="form-label">Área</label><select class="form-select" id="vc-area"></select></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary"><i class="bi bi-eye me-1"></i>Ver la app así</button></div>
+      </form>
+    </div>
+  </div>
+
   <div class="modal fade" id="modal-equipo" tabindex="-1" data-bs-backdrop="static">
     <div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-sm-down">
       <form class="modal-content" id="form-equipo" novalidate>
@@ -821,6 +848,7 @@
   }
   async function api(action, payload) {
     try {
+      if (S.verComo) payload = Object.assign({}, payload || {}, { _verComo: S.verComo });
       return await rpc('api', S.token, action, payload || {});
     } catch (err) {
       if (err.message === 'SESION_EXPIRADA') {
@@ -921,6 +949,9 @@
     const areas = [].concat(u.cargos && u.cargos.length ? ['Cargo: ' + u.cargos.join(', ')] : [],
       u.encargadoDe.map(a => 'Encargado/a: ' + a), u.colaboradorDe.map(a => 'Colaborador/a: ' + a));
     $('#u-areas').innerHTML = areas.length ? areas.map(esc).join('<br>') : esc(u.rolLabel);
+    $('#m-ver-como').classList.toggle('d-none', !S.boot.puedeVerComo);
+    $('#banner-ver-como').classList.toggle('d-none', !S.boot.verComo);
+    if (S.boot.verComo) { $('#vc-label').textContent = S.boot.verComo.label; $('#u-email').textContent = 'Vista de prueba'; }
     aplicarLogo();
     construirNav();
     llenarSelectsFijos();
@@ -934,6 +965,23 @@
     if (PROYECTO_INICIAL) abrirProyecto(PROYECTO_INICIAL);
     else go(vistaInicial || 'inicio');
     if (EVENTO_INICIAL) setTimeout(() => verEvento(EVENTO_INICIAL), 300);
+  }
+
+  /* ------------------------------ ver como ------------------------------ */
+  function abrirVerComo() {
+    const deps = S.boot.departamentos.filter(d => d !== 'Pastores' && d !== 'Secretaría');
+    $('#vc-area').innerHTML = '<option value="">Seleccioná…</option>' + deps.map(d => `<option>${esc(d)}</option>`).join('');
+    if (S.verComo) { $('#vc-rol').value = S.verComo.rol; $('#vc-area').value = S.verComo.area || ''; }
+    $('#vc-area-box').classList.toggle('d-none', !['ENCARGADO', 'COLABORADOR'].includes($('#vc-rol').value));
+    bootstrap.Modal.getOrCreateInstance('#modal-ver-como').show();
+  }
+  async function cambiarVista(vc) {
+    const antes = S.verComo;
+    S.verComo = vc;
+    S.eventos = null; S.miembros = null;
+    showLoader(true);
+    try { await iniciarApp(); }
+    catch (err) { S.verComo = antes; toast(err.message, 'danger'); showLoader(false); }
   }
 
   function aplicarLogo() {
@@ -3219,6 +3267,8 @@
       case 'reglas-guardar': guardarReglas(el); break;
       case 'refrescar': S.boot = await api('bootstrap', { dispositivo: dispositivo() }).catch(() => S.boot); llenarSelectsFijos(); construirNav(); recargarVista(); break;
       case 'salir': salir(); break;
+      case 'ver-como': abrirVerComo(); break;
+      case 'salir-ver-como': cambiarVista(null); break;
     }
   });
 
@@ -3250,6 +3300,14 @@
   $('#form-miembro').addEventListener('submit', guardarMiembro);
   $('#form-tarea').addEventListener('submit', guardarTarea);
   $('#form-equipo').addEventListener('submit', guardarEquipoArea);
+  $('#form-ver-como').addEventListener('submit', e => {
+    e.preventDefault();
+    const rol = $('#vc-rol').value, area = $('#vc-area').value;
+    if ((rol === 'ENCARGADO' || rol === 'COLABORADOR') && !area) return toast('Elegí un área.', 'warning');
+    bootstrap.Modal.getInstance('#modal-ver-como').hide();
+    cambiarVista({ rol, area });
+  });
+  $('#vc-rol').addEventListener('change', () => $('#vc-area-box').classList.toggle('d-none', !['ENCARGADO', 'COLABORADOR'].includes($('#vc-rol').value)));
   $('#form-perfil').addEventListener('submit', guardarPerfil);
   $('#p-telefono').addEventListener('input', ayudaWa);
   $('#t-fecha').addEventListener('change', ayudaFecha);
