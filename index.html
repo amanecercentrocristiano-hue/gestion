@@ -327,7 +327,7 @@
             <div class="form-section-title"><i class="bi bi-card-text me-1"></i> Datos generales</div>
             <div class="row g-3 mb-3">
               <div class="col-md-12"><label class="form-label">Título del evento *</label><input class="form-control" id="f-titulo" maxlength="150" required></div>
-              <div class="col-md-6"><label class="form-label">Departamento / Ministerio responsable *</label><select class="form-select" id="f-departamento" required></select></div>
+              <div class="col-md-6"><label class="form-label">Departamento / Ministerio responsable *</label><div class="form-text mt-0 mb-1">Si no corresponde a ningún área, elegí <b>«Sin área (a cargo de una persona)»</b> y poné a esa persona en Responsables.</div><select class="form-select" id="f-departamento" required></select></div>
               <div class="col-md-6"><label class="form-label">Tipo de reunión *</label><select class="form-select" id="f-tipo" required></select></div>
               <div class="col-md-12 d-none" id="wrap-detalle"><label class="form-label">Categoría / detalle de la reunión *</label><input class="form-control" id="f-tipo-detalle" maxlength="150" placeholder="Ej.: Cena de líderes, Noche de talentos…"></div>
               <div class="col-md-12"><label class="form-label">Descripción / objetivo</label><textarea class="form-control" id="f-descripcion" rows="2" maxlength="3000"></textarea></div>
@@ -2719,7 +2719,7 @@
               : '<div class="small text-muted">Definí los pasos, plazos y responsables para organizar esta actividad.</div>'}
           </div></div>` : ''}
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
-            <div class="fw-semibold"><i class="bi bi-people me-1"></i>Equipo de ${esc(ev.departamento)}</div>
+            <div class="fw-semibold"><i class="bi bi-people me-1"></i>${ev.departamento === S.boot.areaSin ? 'Equipo del evento' : 'Equipo de ' + esc(ev.departamento)}</div>
             ${ev.permisos.funciones && principal.length ? `<button class="btn btn-sm btn-outline-primary" data-act="equipo-area" data-id="${esc(ev.id)}" data-area=""><i class="bi bi-person-badge me-1"></i>Asignar funciones</button>` : ''}
           </div>
           <div class="row g-3 mb-4">
@@ -2988,13 +2988,14 @@
       $('#f-cupo').value = ins && ins.cupo ? ins.cupo : '';
       $('#f-cierre-insc').value = ins ? ins.cierre : '';
       $('#f-info-insc').value = ins ? ins.info : '';
-    } else if (deps.length === 1) {
-      $('#f-departamento').value = deps[0];
+    } else if (deps.filter(d => d !== S.boot.areaSin).length === 1) {
+      $('#f-departamento').value = deps.find(d => d !== S.boot.areaSin);
     }
     S.chips.enc = personPicker($('#chips-encargados'));
     S.chips.col = personPicker($('#chips-colaboradores'));
-    S.chips.enc.set(ev ? ev.participantes.filter(p => p.rol === 'ENCARGADO') : [{ email: u.email, nombre: u.nombre }]);
-    S.chips.col.set(ev ? ev.participantes.filter(p => p.rol === 'COLABORADOR') : []);
+    // Solo el equipo principal: los equipos de servicio (Alabanza, Medios…) se organizan aparte.
+    S.chips.enc.set(ev ? ev.participantes.filter(p => p.rol === 'ENCARGADO' && !p.area) : [{ email: u.email, nombre: u.nombre }]);
+    S.chips.col.set(ev ? ev.participantes.filter(p => p.rol === 'COLABORADOR' && !p.area) : []);
     const insc = ev && ev.inscripcion;
     $('#f-opciones').innerHTML = (insc ? insc.opciones : []).map(filaOpcion).join('');
     $('#f-preguntas').innerHTML = (insc ? insc.preguntas : []).map(filaPregunta).join('');
