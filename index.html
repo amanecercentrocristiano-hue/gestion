@@ -413,7 +413,8 @@
           <div class="form-section">
             <div class="form-section-title"><i class="bi bi-people me-1"></i> Encargados y colaboradores de esta actividad</div>
             <div class="small text-muted mb-2"><i class="bi bi-search me-1"></i>Buscá entre las personas ya cargadas en el sistema, o elegí <b>«Agregar persona nueva»</b> para cargar nombre y correo.</div>
-            <div class="mb-3"><label class="form-label">Encargados</label><div id="chips-encargados"></div></div>
+            <div class="mb-3"><label class="form-label">Responsables del evento</label><div id="chips-encargados"></div>
+              <div class="form-text">Puede ser una persona puntual aunque no sea encargada del área: va a poder editar el evento, sumar colaboradores y armar el plan de organización.</div></div>
             <div class="mb-3"><label class="form-label">Colaboradores</label><div id="chips-colaboradores"></div>
               <div class="form-text">Los colaboradores reciben un aviso para confirmar su participación; quienes acepten reciben la invitación de Google Calendar y los recordatorios.</div></div>
             <datalist id="dl-personas"></datalist>
@@ -2652,7 +2653,7 @@
       const u = S.boot.user;
       const principal = ev.participantes.filter(p => !p.area);
       const enc = principal.filter(p => p.rol === 'ENCARGADO'), col = principal.filter(p => p.rol === 'COLABORADOR');
-      const persona = p => { const st = PART[p.estado] || PART.PENDIENTE; return `<div class="person"><span class="avatar">${esc(initials(p.nombre || p.email))}</span><div class="flex-grow-1 min-w-0"><div class="small fw-semibold text-truncate">${esc(p.nombre || p.email)}${waBtn(waDe(p.email), p.nombre)}</div>${p.funcion ? `<div class="small text-primary text-truncate"><i class="bi bi-person-badge me-1"></i>${esc(p.funcion)}</div>` : ''}${p.nombre ? `<div class="small text-muted text-truncate">${esc(p.email)}</div>` : ''}</div><span class="badge text-bg-${st[1]}">${p.rol === 'ENCARGADO' ? 'Encargado/a' : st[0]}</span></div>`; };
+      const persona = p => { const st = PART[p.estado] || PART.PENDIENTE; return `<div class="person"><span class="avatar">${esc(initials(p.nombre || p.email))}</span><div class="flex-grow-1 min-w-0"><div class="small fw-semibold text-truncate">${esc(p.nombre || p.email)}${waBtn(waDe(p.email), p.nombre)}</div>${p.funcion ? `<div class="small text-primary text-truncate"><i class="bi bi-person-badge me-1"></i>${esc(p.funcion)}</div>` : ''}${p.nombre ? `<div class="small text-muted text-truncate">${esc(p.email)}</div>` : ''}</div><span class="badge text-bg-${st[1]}">${p.rol === 'ENCARGADO' ? 'Responsable' : st[0]}</span></div>`; };
       const equipos = ev.equiposServicio || [];
       const svcs = [['audio', 'speaker', 'Audio'], ['video', 'projector', 'Video / Proyección'], ['grabacion', 'mic', 'Grabación de audio'], ['streaming', 'broadcast', 'Transmisión en vivo'], ['alabanza', 'music-note-beamed', 'Ministerio de Alabanza']];
       const acciones = [];
@@ -2722,7 +2723,7 @@
             ${ev.permisos.funciones && principal.length ? `<button class="btn btn-sm btn-outline-primary" data-act="equipo-area" data-id="${esc(ev.id)}" data-area=""><i class="bi bi-person-badge me-1"></i>Asignar funciones</button>` : ''}
           </div>
           <div class="row g-3 mb-4">
-            <div class="col-md-6"><div class="lbl small text-uppercase fw-semibold text-muted mb-1">Encargados</div>${enc.map(persona).join('') || '<div class="small text-muted">—</div>'}</div>
+            <div class="col-md-6"><div class="lbl small text-uppercase fw-semibold text-muted mb-1">Responsables</div>${enc.map(persona).join('') || '<div class="small text-muted">—</div>'}</div>
             <div class="col-md-6"><div class="lbl small text-uppercase fw-semibold text-muted mb-1">Colaboradores</div>${col.map(persona).join('') || '<div class="small text-muted">Sin colaboradores asignados.</div>'}</div>
           </div>
           ${equipos.map(q => { const gente = ev.participantes.filter(p => p.area === q.area); return `<div class="card mb-3"><div class="card-body py-3">
