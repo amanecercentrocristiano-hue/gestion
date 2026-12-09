@@ -375,7 +375,8 @@
               <div class="col-6 col-md-4 col-xl"><label class="svc-tile"><i class="bi bi-projector"></i><span>¿Video / Proyección?</span><input class="form-check-input" type="checkbox" id="f-video"></label></div>
               <div class="col-6 col-md-4 col-xl"><label class="svc-tile"><i class="bi bi-mic"></i><span>¿Grabación de audio?</span><input class="form-check-input" type="checkbox" id="f-grabacion"></label></div>
               <div class="col-6 col-md-4 col-xl"><label class="svc-tile"><i class="bi bi-broadcast"></i><span>¿Streaming en vivo?</span><input class="form-check-input" type="checkbox" id="f-streaming"></label></div>
-              <div class="col-12 col-md-4 col-xl"><label class="svc-tile"><i class="bi bi-music-note-beamed"></i><span>¿Ministerio de Alabanza?</span><input class="form-check-input" type="checkbox" id="f-alabanza"></label></div>
+              <div class="col-6 col-md-4 col-xl"><label class="svc-tile"><i class="bi bi-music-note-beamed"></i><span>¿Ministerio de Alabanza?</span><input class="form-check-input" type="checkbox" id="f-alabanza"></label></div>
+              <div class="col-6 col-md-4 col-xl"><label class="svc-tile"><i class="bi bi-stars"></i><span>¿Ministerio de Danza?</span><input class="form-check-input" type="checkbox" id="f-danza"></label></div>
             </div>
             <div class="form-check form-switch mb-3">
               <input class="form-check-input" type="checkbox" id="f-presupuesto">
@@ -538,6 +539,7 @@
                 <div class="form-check"><input class="form-check-input" type="checkbox" id="s-grabacion"><label class="form-check-label" for="s-grabacion">Grabación</label></div>
                 <div class="form-check"><input class="form-check-input" type="checkbox" id="s-streaming"><label class="form-check-label" for="s-streaming">Streaming</label></div>
                 <div class="form-check"><input class="form-check-input" type="checkbox" id="s-alabanza"><label class="form-check-label" for="s-alabanza">Ministerio de Alabanza</label></div>
+                <div class="form-check"><input class="form-check-input" type="checkbox" id="s-danza"><label class="form-check-label" for="s-danza">Ministerio de Danza</label></div>
               </div></div>
             <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="s-santacena"><label class="form-check-label" for="s-santacena">🍞 Marcar <b>Santa Cena</b> automáticamente la 2ª vez de cada mes (ej.: 2° domingo)</label></div></div>
             <div class="col-12"><label class="form-label">Descripción</label><textarea class="form-control" id="s-descripcion" rows="2" maxlength="1500"></textarea></div>
@@ -761,7 +763,7 @@
       '&location=' + encodeURIComponent(ev.ubicacionTexto) + '&details=' + encodeURIComponent(tipoTexto(ev));
   }
   function serviceIcons(ev) {
-    const s = [['audio', 'speaker', 'Audio'], ['video', 'projector', 'Video / Proyección'], ['grabacion', 'mic', 'Grabación'], ['streaming', 'broadcast', 'Streaming'], ['alabanza', 'music-note-beamed', 'Ministerio de Alabanza']];
+    const s = [['audio', 'speaker', 'Audio'], ['video', 'projector', 'Video / Proyección'], ['grabacion', 'mic', 'Grabación'], ['streaming', 'broadcast', 'Streaming'], ['alabanza', 'music-note-beamed', 'Ministerio de Alabanza'], ['danza', 'stars', 'Ministerio de Danza']];
     return s.filter(x => ev[x[0]]).map(x => `<span class="svc on" title="${x[2]}"><i class="bi bi-${x[1]}"></i></span>`).join('') +
       (ev.requierePresupuesto ? `<span class="svc on" title="Requiere presupuesto"><i class="bi bi-cash-coin"></i></span>` : '');
   }
@@ -2092,7 +2094,7 @@
     $('#s-mes-desde').value = String(v.mesDesde || 1); $('#s-mes-hasta').value = String(v.mesHasta || 12);
     $('#s-inicio').value = v.horaInicio; $('#s-fin').value = v.horaFin;
     $('#s-ubic').value = v.ubicacionTipo; $('#s-espacio').value = v.espacio || b.espacios[0]; $('#s-direccion').value = v.direccion || '';
-    ['audio', 'video', 'grabacion', 'streaming', 'alabanza'].forEach(k => { $('#s-' + k).checked = !!v[k]; });
+    ['audio', 'video', 'grabacion', 'streaming', 'alabanza', 'danza'].forEach(k => { $('#s-' + k).checked = !!v[k]; });
     $('#s-santacena').checked = !!v.santaCenaSegundo;
     $('#s-descripcion').value = v.descripcion || '';
     $('#s-activa').checked = v.activa !== false;
@@ -2111,7 +2113,7 @@
       diaSemana: Number($('#s-dia').value), semanaMes: Number($('#s-semana').value), mesDesde: Number($('#s-mes-desde').value), mesHasta: Number($('#s-mes-hasta').value), horaInicio: $('#s-inicio').value, horaFin: $('#s-fin').value,
       ubicacionTipo: $('#s-ubic').value, espacio: $('#s-espacio').value, direccion: $('#s-direccion').value.trim(),
       audio: $('#s-audio').checked, video: $('#s-video').checked, grabacion: $('#s-grabacion').checked, streaming: $('#s-streaming').checked,
-      alabanza: $('#s-alabanza').checked, santaCenaSegundo: $('#s-santacena').checked, descripcion: $('#s-descripcion').value.trim(), activa: $('#s-activa').checked
+      alabanza: $('#s-alabanza').checked, danza: $('#s-danza').checked, santaCenaSegundo: $('#s-santacena').checked, descripcion: $('#s-descripcion').value.trim(), activa: $('#s-activa').checked
     };
     if (!payload.titulo) return toast('Escribí el nombre.', 'warning');
     if (!payload.horaInicio || !payload.horaFin || payload.horaFin <= payload.horaInicio) return toast('Revisá los horarios.', 'warning');
@@ -2655,7 +2657,7 @@
       const enc = principal.filter(p => p.rol === 'ENCARGADO'), col = principal.filter(p => p.rol === 'COLABORADOR');
       const persona = p => { const st = PART[p.estado] || PART.PENDIENTE; return `<div class="person"><span class="avatar">${esc(initials(p.nombre || p.email))}</span><div class="flex-grow-1 min-w-0"><div class="small fw-semibold text-truncate">${esc(p.nombre || p.email)}${waBtn(waDe(p.email), p.nombre)}</div>${p.funcion ? `<div class="small text-primary text-truncate"><i class="bi bi-person-badge me-1"></i>${esc(p.funcion)}</div>` : ''}${p.nombre ? `<div class="small text-muted text-truncate">${esc(p.email)}</div>` : ''}</div><span class="badge text-bg-${st[1]}">${p.rol === 'ENCARGADO' ? 'Responsable' : st[0]}</span></div>`; };
       const equipos = ev.equiposServicio || [];
-      const svcs = [['audio', 'speaker', 'Audio'], ['video', 'projector', 'Video / Proyección'], ['grabacion', 'mic', 'Grabación de audio'], ['streaming', 'broadcast', 'Transmisión en vivo'], ['alabanza', 'music-note-beamed', 'Ministerio de Alabanza']];
+      const svcs = [['audio', 'speaker', 'Audio'], ['video', 'projector', 'Video / Proyección'], ['grabacion', 'mic', 'Grabación de audio'], ['streaming', 'broadcast', 'Transmisión en vivo'], ['alabanza', 'music-note-beamed', 'Ministerio de Alabanza'], ['danza', 'stars', 'Ministerio de Danza']];
       const acciones = [];
       if (ev.permisos.revisar) {
         acciones.push(`<button class="btn btn-success" data-act="aprobar" data-id="${esc(ev.id)}"><i class="bi bi-check-lg me-1"></i>Aprobar</button>`);
@@ -2743,7 +2745,7 @@
     }
   }
 
-  function iconoArea(a) { return /alabanza/i.test(a) ? 'music-note-beamed' : /medios/i.test(a) ? 'camera-video' : /audio/i.test(a) ? 'speaker' : 'people'; }
+  function iconoArea(a) { return /alabanza/i.test(a) ? 'music-note-beamed' : /danza/i.test(a) ? 'stars' : /medios/i.test(a) ? 'camera-video' : /audio/i.test(a) ? 'speaker' : 'people'; }
 
   /** Organizar el equipo de un área en un evento: personas + función. area '' = equipo principal (solo funciones). */
   async function abrirEquipoArea(id, area) {
@@ -2771,7 +2773,7 @@
         <span class="avatar">${esc(initials(f.nombre || f.email))}</span>
         <div class="flex-grow-1 min-w-0" style="min-width:160px"><div class="small fw-semibold text-truncate">${esc(f.nombre || nombrePersona(f.email))}</div>
           <div class="small text-muted text-truncate">${esc(f.email)}${f.estado === 'NUEVO' ? ' · <span class="text-primary">nuevo</span>' : f.rol === 'ENCARGADO' ? ' · encargado/a' : ''}</div></div>
-        <input class="form-control form-control-sm eq-funcion" style="max-width:260px" list="eq-funciones" maxlength="80" placeholder="Función (ej.: ${principal ? 'Recepción' : /alabanza/i.test(q.area) ? 'Guitarra' : 'Transmisión'})" value="${esc(f.funcion)}">
+        <input class="form-control form-control-sm eq-funcion" style="max-width:260px" list="eq-funciones" maxlength="80" placeholder="Función (ej.: ${principal ? 'Recepción' : /alabanza/i.test(q.area) ? 'Guitarra' : /danza/i.test(q.area) ? 'Coreografía' : 'Transmisión'})" value="${esc(f.funcion)}">
         ${principal ? '' : `<button type="button" class="btn btn-sm btn-light text-danger" data-act="eq-quitar" data-i="${i}" title="Quitar"><i class="bi bi-x-lg"></i></button>`}
       </div>`).join('') : `<div class="text-muted small">${principal ? 'Este evento todavía no tiene equipo. Sumalo desde "Editar".' : 'Todavía no sumaste a nadie.'}</div>`;
   }
@@ -2979,7 +2981,7 @@
       $('#f-ubic-' + (ev.ubicacionTipo === 'EXTERNA' ? 'externa' : 'iglesia')).checked = true;
       $('#f-espacio').value = ev.espacio;
       $('#f-direccion').value = ev.direccion;
-      ['audio', 'video', 'grabacion', 'streaming', 'alabanza'].forEach(k => { $('#f-' + k).checked = !!ev[k]; });
+      ['audio', 'video', 'grabacion', 'streaming', 'alabanza', 'danza'].forEach(k => { $('#f-' + k).checked = !!ev[k]; });
       $('#f-presupuesto').checked = ev.requierePresupuesto;
       $('#f-monto').value = ev.monto || '';
       $('#f-obs-presupuesto').value = ev.obsPresupuesto;
@@ -3066,7 +3068,7 @@
       ubicacionTipo: ext ? 'EXTERNA' : 'IGLESIA',
       espacio: $('#f-espacio').value,
       direccion: $('#f-direccion').value.trim(),
-      audio: $('#f-audio').checked, video: $('#f-video').checked, grabacion: $('#f-grabacion').checked, streaming: $('#f-streaming').checked, alabanza: $('#f-alabanza').checked,
+      audio: $('#f-audio').checked, video: $('#f-video').checked, grabacion: $('#f-grabacion').checked, streaming: $('#f-streaming').checked, alabanza: $('#f-alabanza').checked, danza: $('#f-danza').checked,
       requierePresupuesto: $('#f-presupuesto').checked,
       monto: $('#f-monto').value,
       obsPresupuesto: $('#f-obs-presupuesto').value.trim(),
