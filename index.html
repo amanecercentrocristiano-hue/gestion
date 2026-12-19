@@ -1229,14 +1229,15 @@
     const el = $('#v-tesoreria');
     cargando(el);
     try {
-      const evs = (await obtenerEventos(true)).filter(e => e.requierePresupuesto && e.estado !== 'CANCELADO' && e.estado !== 'RECHAZADO');
+      const misSedes = S.boot.user.tesoreriaSedes || [];
+      const evs = (await obtenerEventos(true)).filter(e => e.requierePresupuesto && e.estado !== 'CANCELADO' && e.estado !== 'RECHAZADO' && misSedes.includes(e.sede));
       const pend = evs.filter(e => e.estadoTesoreria === 'PENDIENTE' && !e.pasado);
       const resto = evs.filter(e => !pend.includes(e)).slice().reverse();
       const suma = arr => arr.reduce((s, e) => s + (e.monto || 0), 0);
       const vb = evs.filter(e => e.estadoTesoreria === 'VISTO_BUENO' && !e.pasado);
       el.innerHTML = `
         <div class="mb-3"><h2 class="page-title">Tesorería · Control de presupuestos</h2>
-        <div class="text-muted small">Eventos que requieren gastos. Podés dar el visto bueno financiero u observarlos; los encargados y pastores reciben el aviso.</div></div>
+        <div class="text-muted small">Eventos que requieren gastos${misSedes.length < S.boot.sedes.length || misSedes.length > 1 ? ' de ' + esc(misSedes.join(', ')) : ''}. Podés dar el visto bueno financiero u observarlos; los encargados y pastores reciben el aviso.</div></div>
         <div class="row g-3 mb-4">
           <div class="col-md-4"><div class="card"><div class="card-body"><div class="kpi-label text-muted small">Pendiente de revisión</div><div class="fs-4 fw-bold">${fmtMonto(suma(pend))}</div><div class="small text-muted">${pend.length} evento(s)</div></div></div></div>
           <div class="col-md-4"><div class="card"><div class="card-body"><div class="kpi-label text-muted small">Con visto bueno (próximos)</div><div class="fs-4 fw-bold text-success">${fmtMonto(suma(vb))}</div><div class="small text-muted">${vb.length} evento(s)</div></div></div></div>
