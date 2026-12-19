@@ -290,6 +290,7 @@
         <div class="card mb-3"><div class="card-body py-3">
           <div class="row g-2 align-items-center">
             <div class="col-12 col-md-4"><div class="input-group"><span class="input-group-text bg-white"><i class="bi bi-search"></i></span><input class="form-control" id="fe-q" placeholder="Buscar por título, lugar…"></div></div>
+            <div class="col-6 col-md-2 d-none" id="fe-sede-box"><select class="form-select" id="fe-sede"><option value="">Todas las sedes</option></select></div>
             <div class="col-6 col-md-3"><select class="form-select" id="fe-dep"><option value="">Todas las áreas</option></select></div>
             <div class="col-6 col-md-2"><select class="form-select" id="fe-estado">
               <option value="">Todos los estados</option><option value="PENDIENTE">Pendientes</option><option value="APROBADO">Aprobados</option><option value="RECHAZADO">Rechazados</option><option value="CANCELADO">Cancelados</option>
@@ -334,6 +335,8 @@
             <div class="form-section-title"><i class="bi bi-card-text me-1"></i> Datos generales</div>
             <div class="row g-3 mb-3">
               <div class="col-md-12"><label class="form-label">Título del evento *</label><input class="form-control" id="f-titulo" maxlength="150" required></div>
+              <div class="col-md-6 d-none" id="f-sede-box"><label class="form-label">Sede *</label><select class="form-select" id="f-sede"></select>
+                <div class="form-text mt-0">Los eventos de cada anexo los aprueba su pastor y se publican en el calendario de esa sede.</div></div>
               <div class="col-md-6"><label class="form-label">Departamento / Ministerio responsable *</label><div class="form-text mt-0 mb-1">Si no corresponde a ningún área, elegí <b>«Sin área (a cargo de una persona)»</b> y poné a esa persona en Responsables.</div><select class="form-select" id="f-departamento" required></select></div>
               <div class="col-md-6"><label class="form-label">Tipo de reunión *</label><select class="form-select" id="f-tipo" required></select></div>
               <div class="col-md-12 d-none" id="wrap-detalle"><label class="form-label">Categoría / detalle de la reunión *</label><input class="form-control" id="f-tipo-detalle" maxlength="150" placeholder="Ej.: Cena de líderes, Noche de talentos…"></div>
@@ -469,9 +472,10 @@
               <option value="ENCARGADO">Encargado/a de un área</option>
               <option value="COLABORADOR">Colaborador/a de un área</option>
               <option value="SECRETARIA">Secretaría</option>
-              <option value="PASTOR">Pastor/a</option>
+              <option value="PASTOR">Pastor/a (en un anexo: el pastor de esa sede)</option>
             </select></div>
           <div class="mb-2" id="vc-area-box"><label class="form-label">Área</label><select class="form-select" id="vc-area"></select></div>
+          <div class="mb-2" id="vc-sede-box"><label class="form-label">Sede</label><select class="form-select" id="vc-sede"></select></div>
         </div>
         <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary"><i class="bi bi-eye me-1"></i>Ver la app así</button></div>
       </form>
@@ -547,6 +551,7 @@
           <div class="row g-3">
             <div class="col-md-6"><label class="form-label">Nombre *</label><input class="form-control" id="s-titulo" maxlength="150" placeholder="Ej.: Reunión General"></div>
             <div class="col-md-6"><label class="form-label">Área *</label><select class="form-select" id="s-dep"></select></div>
+            <div class="col-md-6 d-none" id="s-sede-box"><label class="form-label">Sede *</label><select class="form-select" id="s-sede"></select></div>
             <div class="col-md-6"><label class="form-label">Tipo de reunión *</label><select class="form-select" id="s-tipo"></select></div>
             <div class="col-6 col-md-3"><label class="form-label">Día *</label><select class="form-select" id="s-dia"></select></div>
             <div class="col-6 col-md-3"><label class="form-label">Se repite</label><select class="form-select" id="s-semana">
@@ -972,8 +977,15 @@
     const deps = S.boot.departamentos.filter(d => d !== 'Pastores' && d !== 'Secretaría');
     $('#vc-area').innerHTML = '<option value="">Seleccioná…</option>' + deps.map(d => `<option>${esc(d)}</option>`).join('');
     if (S.verComo) { $('#vc-rol').value = S.verComo.rol; $('#vc-area').value = S.verComo.area || ''; }
-    $('#vc-area-box').classList.toggle('d-none', !['ENCARGADO', 'COLABORADOR'].includes($('#vc-rol').value));
+    $('#vc-sede').innerHTML = S.boot.sedes.map(s => `<option>${esc(s)}</option>`).join('');
+    $('#vc-sede').value = (S.verComo && S.verComo.sede) || S.boot.sedeCentral;
+    vcCampos();
     bootstrap.Modal.getOrCreateInstance('#modal-ver-como').show();
+  }
+  function vcCampos() {
+    const rol = $('#vc-rol').value;
+    $('#vc-area-box').classList.toggle('d-none', !['ENCARGADO', 'COLABORADOR'].includes(rol));
+    $('#vc-sede-box').classList.toggle('d-none', rol === 'SECRETARIA');
   }
   async function cambiarVista(vc) {
     const antes = S.verComo;
@@ -1022,6 +1034,9 @@
   function llenarSelectsFijos() {
     const b = S.boot;
     $('#fe-dep').innerHTML = '<option value="">Todas las áreas</option>' + b.departamentos.map(d => `<option>${esc(d)}</option>`).join('');
+    const verSedes = (b.user.sedesCompletas || []).length > 1 || b.user.equipos.some(e => e.sede !== b.sedeCentral) || (b.user.sedesCompletas || []).some(s => s !== b.sedeCentral);
+    $('#fe-sede').innerHTML = '<option value="">Todas las sedes</option>' + b.sedes.map(s => `<option>${esc(s)}</option>`).join('');
+    $('#fe-sede-box').classList.toggle('d-none', !verSedes);
     $('#f-tipo').innerHTML = '<option value="">Seleccioná…</option>' + b.tipos.map(t => `<option>${esc(t)}</option>`).join('');
     $('#f-espacio').innerHTML = '<option value="">Seleccioná…</option>' + b.espacios.map(t => `<option>${esc(t)}</option>`).join('');
     $('#dl-personas').innerHTML = (b.directorio || []).map(p => `<option value="${esc(p.email)}">${esc(p.nombre)} · ${esc(p.areas.join(', '))}</option>`).join('');
@@ -1064,7 +1079,7 @@
             ${ev.santaCena ? '<span class="badge rounded-pill badge-estado" style="background:#7a1f2b">🍞 Santa Cena</span>' : ''}
             ${ev.requierePresupuesto && ev.estadoTesoreria !== 'NO_APLICA' && (S.boot.user.isTesoreria || ev.permisos.editar || S.boot.user.isPastor) ? badgeTes(ev.estadoTesoreria) : ''}</div>
           <div class="ev-meta">
-            <span><i class="bi bi-people"></i>${esc(ev.departamento)}</span>
+            <span><i class="bi bi-people"></i>${esc(ev.departamento)}${ev.sede && ev.sede !== S.boot.sedeCentral ? ` <span class="badge rounded-pill text-bg-info fw-normal">${esc(ev.sede)}</span>` : ''}</span>
             <span><i class="bi bi-tag"></i>${esc(tipoTexto(ev))}</span>
             <span><i class="bi bi-clock"></i>${esc(fmtRango(ev))}</span>
             <span class="text-truncate"><i class="bi bi-geo-alt"></i>${esc(ubicCorta(ev))}</span>
@@ -1160,14 +1175,15 @@
     const u = S.boot.user;
     const q = $('#fe-q').value.trim().toLowerCase();
     const cal = S.modoAgenda === 'calendario';
-    const dep = $('#fe-dep').value, est = $('#fe-estado').value, cuando = cal ? 'todos' : $('#fe-cuando').value, mios = $('#fe-mios').checked;
+    const sedeF = $('#fe-sede').value, dep = $('#fe-dep').value, est = $('#fe-estado').value, cuando = cal ? 'todos' : $('#fe-cuando').value, mios = $('#fe-mios').checked;
     $('#fe-cuando').closest('div').classList.toggle('d-none', cal);
     $$('[data-act="modo-agenda"]').forEach(b => b.classList.toggle('active', b.dataset.modo === (cal ? 'calendario' : 'lista')));
     let evs = S.eventos.filter(ev =>
+      (!sedeF || ev.sede === sedeF) &&
       (!dep || ev.departamento === dep) &&
       (!est || ev.estado === est) &&
       (cuando === 'todos' || (cuando === 'pasados' ? ev.pasado : !ev.pasado)) &&
-      (!mios || ev.miParticipacion || u.encargadoDe.includes(ev.departamento) || ev.creadoPor === u.email) &&
+      (!mios || ev.miParticipacion || u.encargadoDe.includes(ev.ambito || ev.departamento) || ev.creadoPor === u.email) &&
       (!q || [ev.titulo, ev.departamento, ev.tipo, ev.tipoDetalle, ev.ubicacionTexto, ev.descripcion].join(' ').toLowerCase().includes(q))
     );
     if (cal) { $('#lista-eventos').innerHTML = renderCalendario(evs); return; }
@@ -1181,12 +1197,16 @@
     cargando(el);
     try {
       const evs = await obtenerEventos(true);
-      const pend = evs.filter(e => e.estado === 'PENDIENTE');
+      const pend = evs.filter(e => e.estado === 'PENDIENTE' && e.permisos.revisar);
+      // Pendientes que aprueba otro pastor (p. ej. los anexos, para el Pastor General): solo para mirar.
+      const ajenos = evs.filter(e => e.estado === 'PENDIENTE' && !e.permisos.revisar && !e.pasado);
+      const u = S.boot.user;
+      const quien = (u.pastorDe || []).length && !u.isAdmin ? 'Como pastor/a de ' + u.pastorDe.join(' y ') + ', aprobás los eventos de tu sede.' : 'Los Pastores Principales y la Administración aprueban los eventos de ' + esc(S.boot.sedeCentral) + '; cada anexo los aprueba su pastor.';
       const revisados = evs.filter(e => (e.estado === 'APROBADO' || e.estado === 'RECHAZADO') && e.fechaRevision)
         .sort((a, b) => b.fechaRevision.localeCompare(a.fechaRevision)).slice(0, 10);
       el.innerHTML = `
         <div class="mb-3"><h2 class="page-title">Panel pastoral de aprobaciones</h2>
-        <div class="text-muted small">Solo los Pastores Principales y la Administración pueden aprobar o rechazar. Al aprobar, el evento se publica en Google Calendar y se notifica al equipo.</div></div>
+        <div class="text-muted small">${quien} Al aprobar, el evento se publica en Google Calendar y se notifica al equipo.</div></div>
         <div class="card mb-4"><div class="card-header"><i class="bi bi-hourglass-split me-1 text-warning"></i>Pendientes (${pend.length})</div><div class="card-body">
         ${pend.length ? pend.map(e => eventCard(e, `
           ${e.requierePresupuesto ? `<div class="small mt-2"><i class="bi bi-cash-coin me-1"></i>Presupuesto: <b>${fmtMonto(e.monto)}</b> · ${badgeTes(e.estadoTesoreria)}</div>` : ''}
@@ -1196,6 +1216,8 @@
             <button class="btn btn-sm btn-outline-danger" data-act="rechazar" data-id="${esc(e.id)}"><i class="bi bi-x-lg me-1"></i>Rechazar</button>
           </div>`)).join('') : empty('patch-check', '¡Todo al día! No hay solicitudes pendientes.')}
         </div></div>
+        ${ajenos.length ? `<div class="card mb-4"><div class="card-header"><i class="bi bi-eye me-1 text-info"></i>Pendientes en otras sedes (${ajenos.length}) <span class="small text-muted">· los aprueba su pastor</span></div><div class="card-body">
+          ${ajenos.map(e => eventCard(e, `<div class="small text-muted mt-1">Solicitado por ${esc(nombrePersona(e.creadoPor))} el ${fmtCorta(e.fechaCreacion)}</div>`)).join('')}</div></div>` : ''}
         <div class="card"><div class="card-header"><i class="bi bi-clock-history me-1"></i>Últimas revisiones</div><div class="card-body">
         ${revisados.length ? revisados.map(e => eventCard(e, `<div class="small text-muted mt-1">${e.estado === 'APROBADO' ? 'Aprobado' : 'Rechazado'} por ${esc(nombrePersona(e.revisadoPor))} · ${fmtCorta(e.fechaRevision)}${e.obsPastoral ? ' · “' + esc(e.obsPastoral) + '”' : ''}</div>`)).join('') : empty('inbox', 'Sin revisiones todavía.')}
         </div></div>`;
@@ -1275,9 +1297,10 @@
     const pf = e => d.perfiles[e] || { wa: '', habilidades: [], vehiculo: false };
     const editables = new Set(d.miembros.filter(m => m.editable).map(m => m.email));
     const orden = { SUPERADMIN: 0, ADMIN: 1, PASTOR: 2, SECRETARIA: 3, ENCARGADO: 4, COLABORADOR: 5 };
-    const grupos = d.departamentos.filter(x => !dep || x === dep);
+    const sedeSel = $('#eq-sede') && $('#eq-sede').value || (d.sedes.includes(d.sedeCentral) ? d.sedeCentral : d.sedes[0]);
+    const grupos = (d.areasPorSede[sedeSel] || []).filter(x => !dep || x === dep);
     const html = grupos.map(g => {
-      const ms = d.miembros.filter(m => m.departamento === g && (!q || (m.nombre + ' ' + m.email).toLowerCase().includes(q)) &&
+      const ms = d.miembros.filter(m => m.departamento === g && m.sede === sedeSel && (!q || (m.nombre + ' ' + m.email).toLowerCase().includes(q)) &&
         (!cargo || m.cargos.includes(cargo)) && (!hab || (hab === '__vehiculo' ? pf(m.email).vehiculo : pf(m.email).habilidades.includes(hab))))
         .sort((a, b) => orden[a.rol] - orden[b.rol] || a.nombre.localeCompare(b.nombre));
       if ((q || cargo || hab) && !ms.length) return '';
@@ -1286,10 +1309,10 @@
         <div class="card-body py-2">${ms.length ? ms.map(m => {
           const puedeQuitar = m.editable;
           return `<div class="person"><span class="avatar">${esc(initials(m.nombre))}</span>
-            <div class="flex-grow-1 min-w-0"><div class="text-truncate fw-semibold small"><a href="#" class="text-reset" data-act="ver-perfil" data-email="${esc(m.email)}">${esc(m.nombre)}</a>${waBtn(pf(m.email).wa, m.nombre)}${pf(m.email).vehiculo ? ' <i class="bi bi-car-front text-muted" title="Tiene vehículo"></i>' : ''}${m.cargos.map(k => ` <span class="badge rounded-pill text-bg-warning fw-normal">${esc(d.cargos[k])}</span>`).join('')}</div><div class="text-truncate small text-muted">${esc(m.email)}${(() => { const n = new Set(d.miembros.filter(x => x.email === m.email).map(x => x.departamento)).size; return n > 1 ? ` · ${n} áreas` : ''; })()}</div></div>
+            <div class="flex-grow-1 min-w-0"><div class="text-truncate fw-semibold small"><a href="#" class="text-reset" data-act="ver-perfil" data-email="${esc(m.email)}">${esc(m.nombre)}</a>${waBtn(pf(m.email).wa, m.nombre)}${pf(m.email).vehiculo ? ' <i class="bi bi-car-front text-muted" title="Tiene vehículo"></i>' : ''}${m.cargos.map(k => ` <span class="badge rounded-pill text-bg-warning fw-normal">${esc(d.cargos[k])}</span>`).join('')}</div><div class="text-truncate small text-muted">${esc(m.email)}${(() => { const n = new Set(d.miembros.filter(x => x.email === m.email).map(x => x.departamento + '|' + x.sede)).size; return n > 1 ? ` · ${n} áreas` : ''; })()}</div></div>
             <span class="badge ${m.rol === 'COLABORADOR' ? 'text-bg-light' : 'text-bg-primary'}">${esc(d.rolLabels[m.rol])}</span>
             ${editables.has(m.email) ? `<button class="btn btn-sm btn-link p-0 ms-1" title="Editar áreas y cargos" data-act="editar-persona" data-email="${esc(m.email)}"><i class="bi bi-pencil"></i></button>` : ''}
-            ${puedeQuitar ? `<button class="btn btn-sm btn-link text-danger p-0 ms-1" title="Quitar" data-act="quitar-miembro" data-email="${esc(m.email)}" data-rol="${esc(m.rol)}" data-dep="${esc(m.departamento)}"><i class="bi bi-person-dash"></i></button>` : ''}
+            ${puedeQuitar ? `<button class="btn btn-sm btn-link text-danger p-0 ms-1" title="Quitar" data-act="quitar-miembro" data-email="${esc(m.email)}" data-rol="${esc(m.rol)}" data-dep="${esc(m.departamento)}" data-sede="${esc(m.sede)}"><i class="bi bi-person-dash"></i></button>` : ''}
           </div>`;
         }).join('') : '<div class="text-muted small py-2">Sin personas asignadas.</div>'}</div></div></div>`;
     }).join('');
@@ -1301,6 +1324,8 @@
           <div class="d-flex gap-2"><button class="btn btn-outline-secondary" data-act="eq-csv" title="Descargar para Excel"><i class="bi bi-filetype-csv me-1"></i>Excel</button>
           <button class="btn btn-primary" data-act="nuevo-miembro"><i class="bi bi-person-plus me-1"></i>Agregar persona</button></div>
         </div>
+        ${d.sedes.length > 1 ? `<div class="btn-group mb-3" role="group" id="eq-sedes">${d.sedes.map(s => `<button type="button" class="btn btn-outline-primary ${s === sedeSel ? 'active' : ''}" data-act="eq-sede" data-sede="${esc(s)}"><i class="bi bi-geo-alt me-1"></i>${esc(s)}</button>`).join('')}</div>` : ''}
+        <input type="hidden" id="eq-sede" value="${esc(sedeSel)}">
         <div class="row g-2 mb-3"><div class="col-md-3"><input class="form-control" id="eq-q" placeholder="Buscar persona…"></div>
         <div class="col-6 col-md-3"><select class="form-select" id="eq-dep"><option value="">Todas las áreas</option>${d.departamentos.map(x => `<option>${esc(x)}</option>`).join('')}</select></div>
         <div class="col-6 col-md-3"><select class="form-select" id="eq-cargo"><option value="">Todos los cargos</option>${Object.keys(d.cargos).map(k => `<option value="${k}">${esc({ DIACONO: 'Diáconos', OBRERO: 'Obreros' }[k] || d.cargos[k])}</option>`).join('')}</select></div>
@@ -1309,12 +1334,18 @@
       $('#eq-q').addEventListener('input', () => renderEquipos());
       ['#eq-dep', '#eq-cargo', '#eq-hab'].forEach(s => $(s).addEventListener('change', () => renderEquipos()));
     }
+    $$('#eq-sedes [data-sede]').forEach(b => b.classList.toggle('active', b.dataset.sede === sedeSel));
+    const depSel = $('#eq-dep');
+    if (depSel && depSel.dataset.sede !== sedeSel) {
+      depSel.innerHTML = '<option value="">Todas las áreas</option>' + (d.areasPorSede[sedeSel] || []).map(x => `<option>${esc(x)}</option>`).join('');
+      depSel.dataset.sede = sedeSel;
+    }
     $('#eq-grid').innerHTML = html || `<div class="col-12">${empty('people', 'No se encontraron personas.')}</div>`;
   }
   const AYUDA_ROL = {
     SUPERADMIN: 'Pastor/a Principal: acceso total y aprobación de eventos.',
     ADMIN: 'Administración: gestiona equipos y configuración, y también aprueba eventos.',
-    PASTOR: 'Pastor/a: ve toda la agenda, crea eventos y carga encargados y colaboradores en cualquier área.',
+    PASTOR: 'Pastor/a: en El Palomar ve toda la agenda y carga equipos. En un anexo (Caseros, Moreno) es su pastor: aprueba los eventos de su sede y arma sus equipos.',
     SECRETARIA: 'Secretaría: ve toda la agenda, crea eventos, carga personas y ve perfiles y bitácora (no aprueba).',
     ENCARGADO: 'Encargado/a: crea y edita eventos del área y asigna colaboradores.',
     COLABORADOR: 'Colaborador/a: ve los eventos aprobados de su área, recibe asignaciones y recordatorios.'
@@ -1325,9 +1356,12 @@
     const fija = d.areasFijas[a.rol];
     const pastoral = !!fija;
     const dep = fija || a.departamento;
+    const conSede = d.sedes.length > 1;
+    const sede = d.soloCentral.includes(a.rol) ? d.sedeCentral : (a.sede || d.sedeCentral);
     return `<div class="row g-2 mb-2 asig align-items-center">
-      <div class="col-5"><select class="form-select form-select-sm" data-f="rol" title="${esc(AYUDA_ROL[a.rol] || '')}">${d.roles.map(r => `<option value="${r}" ${r === a.rol ? 'selected' : ''}>${esc(d.rolLabels[r])}</option>`).join('')}</select></div>
-      <div class="col-6"><select class="form-select form-select-sm" data-f="dep" ${pastoral ? 'disabled' : ''}>${deps.map(x => `<option ${x === dep ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
+      <div class="${conSede ? 'col-4' : 'col-5'}"><select class="form-select form-select-sm" data-f="rol" title="${esc(AYUDA_ROL[a.rol] || '')}">${d.roles.map(r => `<option value="${r}" ${r === a.rol ? 'selected' : ''}>${esc(d.rolLabels[r])}</option>`).join('')}</select></div>
+      <div class="${conSede ? 'col-4' : 'col-6'}"><select class="form-select form-select-sm" data-f="dep" ${pastoral ? 'disabled' : ''}>${deps.map(x => `<option ${x === dep ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
+      <div class="${conSede ? 'col-3' : 'd-none'}"><select class="form-select form-select-sm" data-f="sede" title="Sede" ${d.soloCentral.includes(a.rol) ? 'disabled' : ''}>${d.sedes.map(s => `<option ${s === sede ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>
       <div class="col-1 text-end"><button type="button" class="btn btn-sm btn-link text-danger p-0" data-act="m-del" title="Quitar esta área"><i class="bi bi-x-lg"></i></button></div>
     </div>`;
   }
@@ -1348,9 +1382,10 @@
     $('#m-cargos').innerHTML = Object.keys(d.cargos).map(k => `<div class="form-check"><input class="form-check-input" type="checkbox" id="m-cargo-${k}" value="${k}" ${cargos.includes(k) ? 'checked' : ''}><label class="form-check-label" for="m-cargo-${k}">${esc(d.cargos[k])}${areasCargo[k] ? ` <span class="text-muted small">→ queda en ${esc(areasCargo[k])}</span>` : ''}</label></div>`).join('');
     const sel = $('#eq-dep') && $('#eq-dep').value;
     // Persona nueva: arranca con un área solo si se está mirando una en particular; si no, alcanza con marcar un cargo.
-    const iniciales = propias.length ? propias : (filas.length || !sel ? [] : [{ rol: 'COLABORADOR', departamento: sel }]);
+    const sedeEq = $('#eq-sede') ? $('#eq-sede').value : d.sedeCentral;
+    const iniciales = propias.length ? propias : (filas.length || !sel ? [] : [{ rol: 'COLABORADOR', departamento: sel, sede: sedeEq }]);
     $('#m-asignaciones').innerHTML = iniciales.map(filaAsignacion).join('');
-    $('#m-otras').innerHTML = ajenas.length ? '<i class="bi bi-info-circle me-1"></i>También es: ' + ajenas.map(m => `${esc(d.rolLabels[m.rol])} en ${esc(m.departamento)}`).join(' · ') : '';
+    $('#m-otras').innerHTML = ajenas.length ? '<i class="bi bi-info-circle me-1"></i>También es: ' + ajenas.map(m => `${esc(d.rolLabels[m.rol])} en ${esc(m.departamento)}${m.sede !== d.sedeCentral ? ' (' + esc(m.sede) + ')' : ''}`).join(' · ') : '';
     bootstrap.Modal.getOrCreateInstance('#modal-miembro').show();
   }
   async function guardarMiembro(e) {
@@ -1359,7 +1394,7 @@
     const payload = {
       email: $('#m-email').value.trim().toLowerCase(), nombre: $('#m-nombre').value.trim(),
       cargos: $$('#m-cargos input:checked').map(i => i.value),
-      asignaciones: $$('#m-asignaciones .asig').map(r => ({ rol: $('[data-f="rol"]', r).value, departamento: $('[data-f="dep"]', r).value }))
+      asignaciones: $$('#m-asignaciones .asig').map(r => ({ rol: $('[data-f="rol"]', r).value, departamento: $('[data-f="dep"]', r).value, sede: $('[data-f="sede"]', r).value }))
     };
     if (!isEmail(payload.email)) return toast('Ingresá un correo válido.', 'warning');
     if (!payload.nombre) return toast('Ingresá el nombre.', 'warning');
@@ -1377,10 +1412,10 @@
     busy(btn, false);
   }
   async function quitarMiembro(b) {
-    const ok = await ask({ title: 'Quitar asignación', message: `¿Quitar a <b>${esc(b.dataset.email)}</b> como ${esc(S.miembros.rolLabels[b.dataset.rol])} de <b>${esc(b.dataset.dep)}</b>?`, input: false, okText: 'Quitar', okClass: 'btn-danger' });
+    const ok = await ask({ title: 'Quitar asignación', message: `¿Quitar a <b>${esc(b.dataset.email)}</b> como ${esc(S.miembros.rolLabels[b.dataset.rol])} de <b>${esc(b.dataset.dep)}</b>${b.dataset.sede && b.dataset.sede !== S.miembros.sedeCentral ? ' (' + esc(b.dataset.sede) + ')' : ''}?`, input: false, okText: 'Quitar', okClass: 'btn-danger' });
     if (!ok) return;
     try {
-      await api('quitarMiembro', { email: b.dataset.email, rol: b.dataset.rol, departamento: b.dataset.dep });
+      await api('quitarMiembro', { email: b.dataset.email, rol: b.dataset.rol, departamento: b.dataset.dep, sede: b.dataset.sede });
       toast('Asignación quitada.');
       cargarEquipos();
     } catch (err) { toast(err.message, 'danger'); }
@@ -2115,7 +2150,7 @@
           <div class="card mb-3 ${s.activa ? '' : 'opacity-75'}"><div class="card-body d-flex flex-wrap gap-3 align-items-center">
             <div class="date-badge"><span class="dow">${s.semanaMes ? s.semanaMes + '° del mes' : 'cada'}</span><span class="day" style="font-size:1rem">${esc(s.diaNombre.slice(0, 3))}</span><span class="mon">${esc(s.horaInicio)}</span></div>
             <div class="flex-grow-1 min-w-0">
-              <div class="d-flex flex-wrap gap-2 align-items-center"><h3 class="ev-title">${esc(s.titulo)}</h3>
+              <div class="d-flex flex-wrap gap-2 align-items-center"><h3 class="ev-title">${esc(s.titulo)}</h3>${s.sede && s.sede !== S.boot.sedeCentral ? `<span class="badge rounded-pill text-bg-info fw-normal">${esc(s.sede)}</span>` : ''}
                 ${s.activa ? '<span class="badge text-bg-success">Activo</span>' : '<span class="badge text-bg-secondary">Pausado</span>'}
                 ${s.santaCenaSegundo ? '<span class="badge rounded-pill" style="background:#7a1f2b">🍞 Santa Cena el 2° ' + esc(s.diaNombre.toLowerCase()) + '</span>' : ''}</div>
               <div class="ev-meta"><span><i class="bi bi-clock"></i>${s.semanaMes ? esc(s.semanaMes + '° ' + s.diaNombre.toLowerCase() + ' de cada mes,') : esc(s.diaNombre) + 's'} de ${esc(s.horaInicio)} a ${esc(s.horaFin)} hs${(s.mesDesde || 1) !== 1 || (s.mesHasta || 12) !== 12 ? esc(' · de ' + MESES_NOMBRE[(s.mesDesde || 1) - 1] + ' a ' + MESES_NOMBRE[(s.mesHasta || 12) - 1]) : ''}</span>
@@ -2133,6 +2168,10 @@
     $('#s-titulo-modal').textContent = s ? 'Editar evento fijo' : 'Nuevo evento fijo';
     $('#s-id').value = s ? s.id : '';
     $('#s-dep').innerHTML = b.departamentos.map(x => `<option>${esc(x)}</option>`).join('');
+    const sedesF = S.fijos.sedes || [b.sedeCentral];
+    $('#s-sede').innerHTML = sedesF.map(x => `<option>${esc(x)}</option>`).join('');
+    $('#s-sede').value = s ? s.sede : (sedesF.includes(b.sedeCentral) ? b.sedeCentral : sedesF[0]);
+    $('#s-sede-box').classList.toggle('d-none', sedesF.length < 2);
     $('#s-tipo').innerHTML = b.tipos.map(x => `<option>${esc(x)}</option>`).join('');
     $('#s-dia').innerHTML = S.fijos.dias.map((x, i) => `<option value="${i}">${esc(x)}</option>`).join('');
     $('#s-espacio').innerHTML = b.espacios.map(x => `<option>${esc(x)}</option>`).join('');
@@ -2157,7 +2196,7 @@
   async function guardarFijo(e) {
     e.preventDefault();
     const payload = {
-      id: $('#s-id').value, titulo: $('#s-titulo').value.trim(), departamento: $('#s-dep').value, tipo: $('#s-tipo').value,
+      id: $('#s-id').value, titulo: $('#s-titulo').value.trim(), departamento: $('#s-dep').value, sede: $('#s-sede').value, tipo: $('#s-tipo').value,
       diaSemana: Number($('#s-dia').value), semanaMes: Number($('#s-semana').value), mesDesde: Number($('#s-mes-desde').value), mesHasta: Number($('#s-mes-hasta').value), horaInicio: $('#s-inicio').value, horaFin: $('#s-fin').value,
       ubicacionTipo: $('#s-ubic').value, espacio: $('#s-espacio').value, direccion: $('#s-direccion').value.trim(),
       audio: $('#s-audio').checked, video: $('#s-video').checked, grabacion: $('#s-grabacion').checked, streaming: $('#s-streaming').checked,
@@ -2725,7 +2764,7 @@
       cont.innerHTML = `
         <div class="detail-hero">
           <div class="d-flex justify-content-between align-items-start gap-2">
-            <div class="min-w-0"><div class="small opacity-75">${esc(ev.departamento)} · ${esc(ev.id)}</div>
+            <div class="min-w-0"><div class="small opacity-75">${esc(ev.ambito || ev.departamento)} · ${esc(ev.id)}</div>
               <h4 class="fw-bold mb-2">${esc(ev.titulo)}</h4>
               <div class="d-flex flex-wrap gap-2">${badgeEstado(ev.estado)}${ev.requierePresupuesto ? badgeTes(ev.estadoTesoreria) : ''}${ev.enCalendario ? '<span class="badge rounded-pill text-bg-light"><i class="bi bi-calendar-check me-1"></i>En Google Calendar</span>' : ''}</div></div>
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
@@ -3004,18 +3043,33 @@
     };
   }
 
+  function llenarAreasForm(ev) {
+    const sede = $('#f-sede').value, antes = $('#f-departamento').value;
+    const deps = ((S.boot.creables || {})[sede] || []).slice();
+    if (ev && ev.sede === sede && !deps.includes(ev.departamento)) deps.unshift(ev.departamento);
+    $('#f-departamento').innerHTML = (deps.length > 1 ? '<option value="">Seleccioná…</option>' : '') + deps.map(d => `<option>${esc(d)}</option>`).join('');
+    if (deps.includes(antes)) $('#f-departamento').value = antes;
+    return deps;
+  }
+
   function abrirFormulario(ev) {
     const u = S.boot.user;
     const f = $('#form-evento');
     f.reset();
     $('#f-id').value = ev ? ev.id : '';
     $('#form-titulo').textContent = ev ? 'Editar evento' : 'Nuevo evento';
-    let deps = S.boot.departamentosCreables.slice();
-    if (ev && !deps.includes(ev.departamento)) deps.unshift(ev.departamento);
-    $('#f-departamento').innerHTML = (deps.length > 1 ? '<option value="">Seleccioná…</option>' : '') + deps.map(d => `<option>${esc(d)}</option>`).join('');
+    // Sede: solo se elige si la persona puede cargar eventos en más de una.
+    const cre = S.boot.creables || {};
+    const sedes = S.boot.sedes.filter(s => cre[s] || (ev && ev.sede === s));
+    $('#f-sede').innerHTML = sedes.map(s => `<option>${esc(s)}</option>`).join('');
+    $('#f-sede').value = ev ? ev.sede : (sedes.includes(S.boot.sedeCentral) ? S.boot.sedeCentral : sedes[0]);
+    $('#f-sede-box').classList.toggle('d-none', sedes.length < 2);
+    $('#f-departamento').innerHTML = '';
+    const deps = llenarAreasForm(ev);
+    const aprueba = !!(ev && (u.apruebaSedes || []).includes(ev.sede));
     const aviso = $('#f-aviso-aprob');
-    aviso.classList.toggle('d-none', !!(ev && ev.estado === 'APROBADO' && (u.canApprove || (ev.serieId && u.canSeries))));
-    if (ev && ev.estado === 'APROBADO' && !u.canApprove && !(ev.serieId && u.canSeries)) aviso.querySelector('div').innerHTML = 'Este evento ya está aprobado. Si cambiás <b>fecha, lugar, título, área o presupuesto</b>, volverá a revisión pastoral y se quitará temporalmente del calendario.';
+    aviso.classList.toggle('d-none', !!(ev && ev.estado === 'APROBADO' && (aprueba || (ev.serieId && (u.sedesGestion || []).includes(ev.sede)))));
+    if (ev && ev.estado === 'APROBADO' && !aprueba && !(ev.serieId && (u.sedesGestion || []).includes(ev.sede))) aviso.querySelector('div').innerHTML = 'Este evento ya está aprobado. Si cambiás <b>fecha, lugar, título, área o presupuesto</b>, volverá a revisión pastoral y se quitará temporalmente del calendario.';
     else aviso.querySelector('div').innerHTML = 'El evento quedará <b>pendiente de aprobación pastoral</b>. Se publicará en el calendario oficial cuando lo apruebe un Pastor Principal.';
 
     if (ev) {
@@ -3108,6 +3162,7 @@
       id: $('#f-id').value,
       titulo: $('#f-titulo').value.trim(),
       departamento: $('#f-departamento').value,
+      sede: $('#f-sede').value,
       tipo: $('#f-tipo').value,
       tipoDetalle: $('#f-tipo-detalle').value.trim(),
       descripcion: $('#f-descripcion').value.trim(),
@@ -3246,11 +3301,12 @@
       case 'nuevo-miembro': abrirMiembro(null); break;
       case 'editar-persona': abrirMiembro(el.dataset.email); break;
       case 'm-add': {
-        $('#m-asignaciones').insertAdjacentHTML('beforeend', filaAsignacion({ rol: 'COLABORADOR', departamento: S.miembros.departamentos[0] }));
+        $('#m-asignaciones').insertAdjacentHTML('beforeend', filaAsignacion({ rol: 'COLABORADOR', departamento: S.miembros.departamentos[0], sede: $('#eq-sede') ? $('#eq-sede').value : S.miembros.sedeCentral }));
         break;
       }
       case 'm-del': el.closest('.asig').remove(); break;
       case 'quitar-miembro': quitarMiembro(el); break;
+      case 'eq-sede': $('#eq-sede').value = el.dataset.sede; $('#eq-dep').value = ''; renderEquipos(''); break;
       case 'regla-add':
         $('#reglas-body').insertAdjacentHTML('beforeend', filaRegla({ condicion: 'TODOS', departamento: S.reglas.departamentos[0], momento: 'CARGA', destinatarios: 'TODOS', activo: true }));
         break;
@@ -3297,17 +3353,18 @@
     if (ini && (!fin || fin <= ini)) $('#f-fin').value = sumarHoras(ini, 2);
   });
   $('#f-direccion').addEventListener('blur', verMapa);
+  $('#f-sede').addEventListener('change', () => llenarAreasForm(null));
   $('#form-miembro').addEventListener('submit', guardarMiembro);
   $('#form-tarea').addEventListener('submit', guardarTarea);
   $('#form-equipo').addEventListener('submit', guardarEquipoArea);
   $('#form-ver-como').addEventListener('submit', e => {
     e.preventDefault();
-    const rol = $('#vc-rol').value, area = $('#vc-area').value;
+    const rol = $('#vc-rol').value, area = $('#vc-area').value, sede = $('#vc-sede').value;
     if ((rol === 'ENCARGADO' || rol === 'COLABORADOR') && !area) return toast('Elegí un área.', 'warning');
     bootstrap.Modal.getInstance('#modal-ver-como').hide();
-    cambiarVista({ rol, area });
+    cambiarVista({ rol, area, sede });
   });
-  $('#vc-rol').addEventListener('change', () => $('#vc-area-box').classList.toggle('d-none', !['ENCARGADO', 'COLABORADOR'].includes($('#vc-rol').value)));
+  $('#vc-rol').addEventListener('change', vcCampos);
   $('#form-perfil').addEventListener('submit', guardarPerfil);
   $('#p-telefono').addEventListener('input', ayudaWa);
   $('#t-fecha').addEventListener('change', ayudaFecha);
@@ -3327,7 +3384,7 @@
     const p = (S.boot.directorio || []).find(x => x.email === email);
     if (p && !$('#m-nombre').value) $('#m-nombre').value = p.nombre;
   });
-  ['#fe-q', '#fe-dep', '#fe-estado', '#fe-cuando', '#fe-mios'].forEach(s => $(s).addEventListener(s === '#fe-q' ? 'input' : 'change', renderEventos));
+  ['#fe-q', '#fe-sede', '#fe-dep', '#fe-estado', '#fe-cuando', '#fe-mios'].forEach(s => $(s).addEventListener(s === '#fe-q' ? 'input' : 'change', renderEventos));
 
   init();
   </script>
